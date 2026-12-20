@@ -27,6 +27,7 @@ async fn main() {
 
     tracing::info!(
         port = config.port,
+        host = %config.host,
         strict_parity = config.strict_parity,
         max_connections = config.db_max_connections,
         demo_mode = config.demo_mode,
@@ -40,12 +41,7 @@ async fn main() {
     };
 
     let app = build_router(repo, config.strict_parity);
-    let host = if config.demo_mode {
-        [127, 0, 0, 1]
-    } else {
-        [0, 0, 0, 0]
-    };
-    let addr = SocketAddr::from((host, config.port));
+    let addr = SocketAddr::new(config.host, config.port);
 
     let listener = match tokio::net::TcpListener::bind(addr).await {
         Ok(listener) => listener,

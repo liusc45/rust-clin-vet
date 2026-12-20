@@ -32,6 +32,7 @@ For normal operation, supply `DATABASE_URL` or the individual database settings 
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | `DB_PORT=3306` | Component fallback used when `DATABASE_URL` is unset. |
 | `DEMO_MODE` | `false` | Seed in-memory data and bind to loopback. The `--demo` flag also enables this mode. |
 | `PORT` | `8080` | HTTP bind port. |
+| `HOST` | `127.0.0.1` in demo mode, `0.0.0.0` otherwise | Bind IP address. Set `HOST=::` on platforms whose probes use IPv6 (e.g. Laravel Cloud). |
 | `STRICT_PARITY` | `true` | `true` = Phase 1 Java parity; `false` = Phase 2 clean mode. |
 | `DB_MAX_CONNECTIONS` | `10` | SQLx pool cap (matches HikariCP default). |
 

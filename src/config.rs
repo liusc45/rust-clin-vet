@@ -11,6 +11,8 @@ pub struct Config {
     pub port: u16,
     pub strict_parity: bool,
     pub db_max_connections: u32,
+    /// Bind address (`HOST`). Defaults to 127.0.0.1 in demo mode and 0.0.0.0 otherwise.
+    pub host: std::net::IpAddr,
     /// Run without MySQL: serve from a seeded in-memory repository (`DEMO_MODE=true` or `--demo`).
     pub demo_mode: bool,
 }
@@ -20,6 +22,7 @@ impl fmt::Debug for Config {
         f.debug_struct("Config")
             .field("database_url", &"[REDACTED]")
             .field("port", &self.port)
+            .field("host", &self.host)
             .field("strict_parity", &self.strict_parity)
             .field("db_max_connections", &self.db_max_connections)
             .field("demo_mode", &self.demo_mode)
@@ -37,6 +40,8 @@ pub enum ConfigError {
     InvalidStrictParity(String),
     #[error("invalid DB_MAX_CONNECTIONS value '{0}': expected positive u32")]
     InvalidMaxConnections(String),
+    #[error("invalid HOST value '{0}': expected an IP address such as :: or 0.0.0.0")]
+    InvalidHost(String),
     #[error("invalid DEMO_MODE value '{0}': expected true/false/1/0")]
     InvalidDemoMode(String),
 }
@@ -107,6 +112,15 @@ impl Config {
             None => 8080,
         };
 
+        let host = match non_empty("HOST") {
+            Some(raw) => raw
+                .trim_matches(|c| c == '[' || c == ']')
+                .parse::<std::net::IpAddr>()
+                .map_err(|_| ConfigError::InvalidHost(raw))?,
+            None if demo_mode => std::net::IpAddr::from([127, 0, 0, 1]),
+            None => std::net::IpAddr::from([0, 0, 0, 0]),
+        };
+
         let strict_parity = match non_empty("STRICT_PARITY") {
             Some(raw) => parse_bool(&raw).ok_or(ConfigError::InvalidStrictParity(raw))?,
             None => true,
@@ -124,6 +138,7 @@ impl Config {
         Ok(Self {
             database_url,
             port,
+            host,
             strict_parity,
             db_max_connections,
             demo_mode,
