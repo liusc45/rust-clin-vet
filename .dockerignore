@@ -1,0 +1,11 @@
+target/
+.git/
+.gitignore
+.commandcode/
+.env
+.env.*
+*.md
+*.sh
+docker-compose.yml
+tests/
+db/

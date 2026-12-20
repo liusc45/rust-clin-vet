@@ -1,22 +1,26 @@
 # syntax=docker/dockerfile:1
 
-FROM rust:1.85-slim AS builder
+# --- Stage 1: Build & cache dependencies ---
+FROM rust:1.85-slim-bookworm AS builder
 WORKDIR /app
 
-COPY Cargo.toml Cargo.lock* ./
+COPY Cargo.toml Cargo.lock ./
+RUN mkdir -p src \
+    && echo 'fn main() {}' > src/main.rs \
+    && echo '' > src/lib.rs \
+    && cargo build --release --locked \
+    && rm -rf src
+
+# --- Stage 2: Build application binary ---
 COPY src ./src
-RUN cargo build --release --locked 2>/dev/null || cargo build --release
+RUN touch src/main.rs src/lib.rs \
+    && cargo build --release --locked
 
-FROM debian:bookworm-slim AS runtime
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates \
-    && rm -rf /var/lib/apt/lists/* \
-    && useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin appuser
-
-WORKDIR /app
+# --- Stage 3: Minimal distroless runtime (~22 MB, non-root, multi-arch) ---
+FROM gcr.io/distroless/cc-debian12:nonroot AS runtime
 COPY --from=builder /app/target/release/rust-clin-vet /usr/local/bin/rust-clin-vet
 
-USER 10001:10001
+USER nonroot:nonroot
 ENV PORT=8080 \
     STRICT_PARITY=true
 
