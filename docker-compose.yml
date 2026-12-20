@@ -1,0 +1,61 @@
+services:
+  mysql_java:
+    image: mysql:8.0.33
+    environment:
+      MYSQL_ROOT_PASSWORD: ${JAVA_MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${JAVA_MYSQL_DATABASE}
+      MYSQL_USER: ${JAVA_MYSQL_USER}
+      MYSQL_PASSWORD: ${JAVA_MYSQL_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  app_java:
+    build: ../clin_vet/clinica_veterinaria
+    mem_limit: 512m
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: "jdbc:mysql://mysql_java:3306/${JAVA_MYSQL_DATABASE}?createDatabaseIfNotExist=true&serverTimezone=UTC"
+      DB_USER_NAME: ${JAVA_MYSQL_USER}
+      DB_PASSWORD: ${JAVA_MYSQL_PASSWORD}
+    depends_on:
+      mysql_java:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mysql_rust:
+    image: mysql:8.0.33
+    environment:
+      MYSQL_ROOT_PASSWORD: ${RUST_MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${RUST_MYSQL_DATABASE}
+      MYSQL_USER: ${RUST_MYSQL_USER}
+      MYSQL_PASSWORD: ${RUST_MYSQL_PASSWORD}
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  app_rust:
+    build: .
+    ports:
+      - "8081:8080"
+    environment:
+      DB_HOST: mysql_rust
+      DB_PORT: "3306"
+      DB_USER: ${RUST_MYSQL_USER}
+      DB_PASSWORD: ${RUST_MYSQL_PASSWORD}
+      DB_NAME: ${RUST_MYSQL_DATABASE}
+      PORT: "8080"
+      STRICT_PARITY: ${STRICT_PARITY:-true}
+    depends_on:
+      mysql_rust:
+        condition: service_healthy
+    restart: unless-stopped
